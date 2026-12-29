@@ -64,3 +64,9 @@
 ## Разработчикам
 
 [Сборка и тесты на macOS](docs/build.md) · [Отдельный сервер, HTTP API и WebSocket](docs/server.md) · [Движок TinyASR](https://github.com/dkaraush/tinyasr)
+
+## Лицензия
+
+Исходный код TinyASR Dictation для macOS и отдельного сервера распространяется по [Apache License 2.0](LICENSE).
+
+[TinyASR и TinyLID](https://github.com/dkaraush/tinyasr/blob/ded454fb883c967cbb970a866170ada4b7f85fc9/README.md#license) используются по Apache License 2.0, [Silero VAD](macos/Resources/Silero-VAD-LICENSE.txt) — по лицензии MIT. [Сведения о сторонних компонентах](macos/Resources/ThirdParty.txt).

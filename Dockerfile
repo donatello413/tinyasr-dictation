@@ -11,6 +11,7 @@ FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0
 RUN test -x /usr/bin/gzip
 WORKDIR /app
 COPY --from=build /build/target/release/tinyasr-api /app/tinyasr-api
+COPY LICENSE /app/TinyASR-Dictation-LICENSE.txt
 COPY tinyasr/LICENSE tinylid.bin.gz /app/
 USER 65532:65532
 EXPOSE 8080

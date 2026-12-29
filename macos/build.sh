@@ -37,6 +37,7 @@ resources="$candidate/Contents/Resources"
 mkdir -p "$resources/Models"
 cp build/engine/Models/{en-ru-uk.tzf,silero_vad.onnx,tinylid.bin} "$resources/Models/"
 cp Resources/{AppIcon.icns,ThirdParty.txt,Silero-VAD-LICENSE.txt} "$resources/"
+cp ../LICENSE "$resources/TinyASR-Dictation-LICENSE.txt"
 cp ../tinyasr/LICENSE "$resources/TinyASR-LICENSE.txt"
 plutil -lint Info.plist
 cp Info.plist "$candidate/Contents/Info.plist"
