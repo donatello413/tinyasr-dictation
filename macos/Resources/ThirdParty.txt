@@ -1,0 +1,8 @@
+TinyASR and TinyLID
+https://github.com/dkaraush/tinyasr
+Apache License, Version 2.0 (TinyASR-LICENSE.txt)
+The bundled model files are decompressed from the upstream distributions.
+
+Silero VAD
+https://github.com/snakers4/silero-vad
+MIT License (Silero-VAD-LICENSE.txt)

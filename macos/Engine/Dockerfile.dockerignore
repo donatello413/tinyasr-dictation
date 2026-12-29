@@ -1,0 +1,11 @@
+**
+!tinyasr/Cargo.toml
+!tinyasr/README.md
+!tinyasr/LICENSE
+!tinyasr/src/
+!tinyasr/src/**
+!src/audio.rs
+!src/segment.rs
+!macos/Engine/Cargo.toml
+!macos/Engine/Cargo.lock
+!macos/Engine/lib.rs

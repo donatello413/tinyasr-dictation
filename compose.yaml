@@ -1,0 +1,33 @@
+name: tinyasr-local
+services:
+  tinyasr:
+    image: tinyasr-local-tinyasr:rust
+    pull_policy: never
+    build:
+      context: .
+    platform: linux/arm64
+    ports:
+      - "127.0.0.1:8765:8080"
+    volumes:
+      - type: bind
+        source: ./tinyasr/models
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      # Limit memory retained by glibc between requests on different workers.
+      MALLOC_ARENA_MAX: "2"
+    cpus: 2
+    mem_limit: 512m
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/app/tinyasr-api", "--healthcheck"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3

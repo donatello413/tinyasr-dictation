@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!Cargo.toml
+!Cargo.lock
+!src/
+!src/**
+!tinyasr/Cargo.toml
+!tinyasr/README.md
+!tinyasr/LICENSE
+!tinyasr/src/
+!tinyasr/src/**
+!tinylid.bin.gz

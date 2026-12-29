@@ -1,0 +1,14 @@
+[package]
+name = "tinyasr-api"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+tinyasr = { path = "tinyasr" }
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
