@@ -1,0 +1,2 @@
+# Preserve the exact PDF bytes and cross-reference offsets on checkout.
+docs/first-launch.pdf binary
