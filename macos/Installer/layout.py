@@ -2,19 +2,28 @@
 import argparse
 import os
 from pathlib import Path
+from unicodedata import normalize
 
 from ds_store import DSStore
 from mac_alias import Alias
 
 
-BACKGROUND = ".background/artwork.tiff"
+APP = "TinyASR Dictation.app"
+BACKGROUND = f"{APP}/Contents/Resources/InstallerBackground.tiff"
+WIDTH, HEIGHT = 680, 500
+CENTER = WIDTH // 2
+GUIDE_Y = 288
+# Match the decomposed spelling of й on the HFS+ volume.
+GUIDE = normalize("NFD", "Первый запуск.pdf")
 ICONS = {
-    "TinyASR Dictation.app": (162, 190),
-    "Applications": (518, 190),
-    "Инструкция.pdf": (518, 363),
+    APP: (162, 148),
+    "Applications": (518, 148),
+    GUIDE: (CENTER, GUIDE_Y),
 }
 WINDOW = {
-    "WindowBounds": "{{140, 90}, {680, 464}}",
+    "WindowBounds": f"{{{{140, 90}}, {{{WIDTH}, {HEIGHT}}}}}",
+    "PreviewPaneVisibility": False,
+    "SidebarWidth": 180,
     "ShowStatusBar": False,
     "ShowTabView": False,
     "ShowToolbar": False,
@@ -25,15 +34,18 @@ WINDOW = {
 VIEW = {
     "viewOptionsVersion": 1,
     "backgroundType": 2,
+    "backgroundColorRed": 0.93,
+    "backgroundColorGreen": 0.96,
+    "backgroundColorBlue": 1.0,
     "gridOffsetX": 0.0,
     "gridOffsetY": 0.0,
-    "gridSpacing": 105.0,
+    "gridSpacing": 100.0,
     "arrangeBy": "none",
     "showIconPreview": False,
     "showItemInfo": False,
     "labelOnBottom": True,
     "textSize": 13.0,
-    "iconSize": 92.0,
+    "iconSize": 96.0,
     "scrollPositionX": 0.0,
     "scrollPositionY": 0.0,
 }
@@ -56,9 +68,6 @@ def write_layout(root, volume_name):
         folder["icvl"] = ("type", b"icnv")
         for filename, position in ICONS.items():
             store[filename]["Iloc"] = position
-        # Keep support files outside the window even with "show hidden files".
-        for offset, name in enumerate([".background", ".VolumeIcon.icns", ".DS_Store", ".fseventsd"]):
-            store[name]["Iloc"] = (920 + 140 * offset, 620)
 
 
 def verify_layout(root, volume_name):
@@ -72,10 +81,21 @@ def verify_layout(root, volume_name):
         require(alias.volume.name == volume_name, "Incorrect background volume")
         require(alias.volume.posix_path == "/Volumes/" + volume_name, "Incorrect mount point")
         require(alias.target.posix_path == "/" + BACKGROUND, "Incorrect background path")
-        require(alias.target.cnid == (root / BACKGROUND).stat().st_ino, "Stale background alias")
-        for filename, position in ICONS.items():
-            require(store[filename]["Iloc"] == position, f"Wrong position for {filename}")
-    print("OK • Finder window, background alias and three icon positions")
+        resource = root / BACKGROUND
+        require(alias.target.cnid == resource.stat().st_ino, "Stale background alias")
+        require(alias.target.folder_name == resource.parent.name, "Incorrect resource directory")
+        require(alias.target.folder_cnid == resource.parent.stat().st_ino, "Stale resource directory")
+        positions = {normalize("NFD", r.filename): r.value for r in store if r.code == b"Iloc"}
+        require(positions == ICONS, "Unexpected layout or extra icon positions")
+        require(positions[GUIDE][0] == WIDTH // 2, "Guide must be centered")
+        # Allow for the title, status and path bars, the label and Finder's
+        # extra row padding.
+        available_height = HEIGHT - 80
+        row_bottom = int(view["iconSize"] / 2) + 72
+        for name, (x, y) in positions.items():
+            require(92 <= x <= WIDTH - 92, f"Horizontal overflow: {name}")
+            require(52 <= y <= available_height - row_bottom, f"Vertical overflow: {name}")
+    print("OK • embedded background, three Finder icons and centered PDF")
 
 
 if __name__ == "__main__":
@@ -87,7 +107,11 @@ if __name__ == "__main__":
     root = args.mount.resolve(strict=True)
     require(root.is_mount() and root != Path("/"), "Expected a mounted disk image")
     require(os.readlink(root / "Applications") == "/Applications", "Invalid Applications link")
-    require({p.name for p in root.iterdir() if not p.name.startswith(".")} == set(ICONS), "Unexpected files")
+    names = {normalize("NFD", p.name) for p in root.iterdir()}
+    require(not names.intersection({".background", ".background.tiff", ".VolumeIcon.icns"}),
+            "Unexpected artwork in the volume root")
+    require({name for name in names if not name.startswith(".")} == set(ICONS), "Unexpected files")
+    require((root / BACKGROUND).is_file(), "Missing background inside the app")
     if args.mode == "write":
         write_layout(root, args.volume_name)
     verify_layout(root, args.volume_name)

@@ -37,6 +37,8 @@ resources="$candidate/Contents/Resources"
 mkdir -p "$resources/Models"
 cp build/engine/Models/{en-ru-uk.tzf,silero_vad.onnx,tinylid.bin} "$resources/Models/"
 cp Resources/{AppIcon.icns,ThirdParty.txt,Silero-VAD-LICENSE.txt} "$resources/"
+# The Finder background is a signed resource, so it never appears beside the app.
+xcrun swift Installer/Background.swift "$resources/InstallerBackground.tiff"
 cp ../LICENSE "$resources/TinyASR-Dictation-LICENSE.txt"
 cp ../tinyasr/LICENSE "$resources/TinyASR-LICENSE.txt"
 plutil -lint Info.plist

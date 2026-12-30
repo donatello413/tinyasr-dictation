@@ -6,7 +6,7 @@ name="TinyASR Dictation.app"
 source_app="$PWD/macos/build/$name"
 version=$(plutil -extract CFBundleShortVersionString raw macos/Info.plist)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-target="$PWD/dist/v$version-guide"
+target="$PWD/dist/v$version"
 if [[ -e "$target" ]]; then
     echo "Каталог уже существует: $target" >&2
     exit 1
@@ -19,6 +19,10 @@ python3 -c 'import ds_store, mac_alias' || {
 }
 codesign --verify --strict --deep -R='identifier "local.tinyasr.dictation"' "$source_app"
 cmp macos/Info.plist "$source_app/Contents/Info.plist"
+if [[ ! -s "$source_app/Contents/Resources/InstallerBackground.tiff" ]]; then
+    echo "В приложении нет фона установщика. Сначала выполните ./build.sh из папки macos." >&2
+    exit 1
+fi
 mkdir -p dist
 tmp=$(mktemp -d "$PWD/dist/.dictation.XXXXXXXX")
 mounted=""
@@ -38,9 +42,8 @@ lipo "$app/Contents/MacOS/TinyASRDictation" -verify_arch arm64
 "$app/Contents/MacOS/TinyASRDictation" --check-engine
 
 # Both formats contain the same locally signed app verified above.
-image="TinyASR-Dictation-v$version-arm64-guide.dmg"
-title="TinyASR Dictation $version"
-xcrun swift macos/Installer/Background.swift "$tmp/artwork.tiff"
+image="TinyASR-Dictation-v$version-arm64.dmg"
+title="TinyASR Dictation - $version"
 volume="$tmp/volume"
 # Allow additional space for the filesystem, volume icon and future model sizes.
 size_kib=$(du -sk "$app" | cut -f1)
@@ -51,12 +54,7 @@ hdiutil attach -nobrowse -noautoopen -mountpoint "$volume" "$tmp/writable.dmg"
 mounted="$volume"
 ditto "$app" "$volume/$name"
 ln -s /Applications "$volume/Applications"
-cp "$guide" "$volume/Инструкция.pdf"
-mkdir "$volume/.background"
-cp "$tmp/artwork.tiff" "$volume/.background/artwork.tiff"
-cp "$app/Contents/Resources/AppIcon.icns" "$volume/.VolumeIcon.icns"
-SetFile -a C "$volume"
-SetFile -a V "$volume/.background" "$volume/.VolumeIcon.icns"
+cp "$guide" "$volume/Первый запуск.pdf"
 python3 macos/Installer/layout.py write "$volume" "$title"
 hdiutil detach "$volume"
 mounted=""
@@ -67,14 +65,13 @@ mkdir -p "$volume"
 hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$volume" "$tmp/$image"
 mounted="$volume"
 python3 macos/Installer/layout.py verify "$volume" "$title"
-cmp "$volume/Инструкция.pdf" "$guide"
-cmp "$volume/.background/artwork.tiff" "$tmp/artwork.tiff"
+cmp "$volume/Первый запуск.pdf" "$guide"
 diff -qr "$app" "$volume/$name"
 codesign --verify --strict --deep "$volume/$name"
 hdiutil detach "$volume"
 mounted=""
 if [[ -d "$volume" ]]; then rmdir "$volume"; fi
-rm "$tmp/writable.dmg" "$tmp/artwork.tiff"
+rm "$tmp/writable.dmg"
 (cd "$tmp" && shasum -a 256 "$image" > "$image.sha256" && shasum -a 256 -c "$image.sha256")
 (cd "$tmp" && shasum -a 256 "$archive" "$image" > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
 mv "$tmp" "$target"
