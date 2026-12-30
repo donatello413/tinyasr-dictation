@@ -28,10 +28,24 @@ enum Main {
   }
 }
 
+// Keep the waveform templated for light and dark menu bars. A separate view
+// preserves the dot's color and passes every click through to the status button.
+private final class PendingTextDot: NSView {
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  override func draw(_ dirtyRect: NSRect) {
+    NSColor.windowBackgroundColor.setFill()
+    NSBezierPath(ovalIn: bounds).fill()
+    NSColor.systemOrange.setFill()
+    NSBezierPath(ovalIn: bounds.insetBy(dx: 1, dy: 1)).fill()
+  }
+}
+
 @MainActor
 private final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
   private let model = Dictation()
   private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+  private let pendingDot = PendingTextDot(frame: .zero)
   private var preferences: NSWindow?
   private var overlay: NSPanel?
   private var refresh: Timer?
@@ -40,6 +54,17 @@ private final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, N
     let menu = NSMenu()
     menu.delegate = self
     status.menu = menu
+    if let button = status.button {
+      pendingDot.isHidden = true
+      pendingDot.translatesAutoresizingMaskIntoConstraints = false
+      button.addSubview(pendingDot)
+      NSLayoutConstraint.activate([
+        pendingDot.widthAnchor.constraint(equalToConstant: 7),
+        pendingDot.heightAnchor.constraint(equalToConstant: 7),
+        pendingDot.centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 7),
+        pendingDot.centerYAnchor.constraint(equalTo: button.centerYAnchor, constant: -5),
+      ])
+    }
     model.onChange = { [weak self] in self?.updateStatus() }
     model.onSetupNeeded = { [weak self] in self?.openSettings() }
     model.start()
@@ -140,12 +165,13 @@ private final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, N
   private func updateStatus() {
     let symbol: String
     let title: String
+    let needsCopy = model.phase == .idle && model.pending != nil
+    pendingDot.isHidden = !needsCopy
     switch model.phase {
     case .idle:
-      symbol =
-        model.pending != nil
-        ? "doc.on.clipboard" : (model.engineReady == false ? "waveform.slash" : "waveform")
-      title = model.notice.isEmpty ? "TinyASR Dictation · \(model.settings.keyName)" : model.notice
+      symbol = model.engineReady == false ? "waveform.slash" : "waveform"
+      let hint = needsCopy ? "Текст можно скопировать из меню" : model.settings.keyName
+      title = model.notice.isEmpty ? "TinyASR Dictation · \(hint)" : model.notice
     case .holding, .locked:
       symbol = "record.circle.fill"
       title = model.paused ? "Пауза. Esc — отменить" : "Идёт запись. Esc — отменить"

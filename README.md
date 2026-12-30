@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/donatello413/tinyasr-dictation/releases/tag/v0.2.0"><img src="docs/images/download.svg" width="288" height="52" alt="Скачать TinyASR Dictation для macOS в формате DMG"></a>
+  <a href="https://github.com/donatello413/tinyasr-dictation/releases/latest"><img src="docs/images/download.svg" width="288" height="52" alt="Скачать TinyASR Dictation для macOS в формате DMG"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/donatello413/tinyasr-dictation/releases/tag/v0.2.0">Версия 0.2.0</a> · macOS 14 и новее · Apple Silicon (M1 и новее)
+  <a href="https://github.com/donatello413/tinyasr-dictation/releases/latest">Последний релиз</a> · macOS 14 и новее · Apple Silicon (M1 и новее)
 </p>
 
 ## Первый запуск
